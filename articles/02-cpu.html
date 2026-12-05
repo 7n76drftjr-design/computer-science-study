@@ -1,13 +1,60 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CPUはどうやって命令を実行するのか？ | Computer Science Study</title><style>
-:root{--text:#20242b;--muted:#687385;--line:#e4e8ee;--accent:#2857c5;--soft:#f5f7fa}*{box-sizing:border-box}body{margin:0;color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif;line-height:1.85}.wrap{max-width:850px;margin:auto;padding:0 22px}header{border-bottom:1px solid var(--line);padding:18px 0;font-size:13px}header a{color:var(--accent);text-decoration:none}.article{padding:48px 0 80px}.eyebrow{font-size:11px;color:var(--accent);font-weight:700;letter-spacing:.12em}h1{font-size:clamp(30px,5vw,42px);line-height:1.35;margin:12px 0}h2{font-size:24px;margin:52px 0 14px;padding-bottom:9px;border-bottom:1px solid var(--line)}h3{font-size:18px;margin-top:30px}p,li{font-size:15px}.lead{font-size:17px;color:var(--muted)}.note{background:var(--soft);border-left:3px solid var(--accent);padding:14px 17px;margin:22px 0}.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:22px 0}.step{border:1px solid var(--line);border-radius:9px;padding:15px;text-align:center}.step b{display:block;color:var(--accent);font-size:13px}.step span{font-size:12px;color:var(--muted)}table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:10px;text-align:left}th{background:var(--soft)}code{background:var(--soft);padding:2px 5px;border-radius:4px}a{color:var(--accent)}.back{display:inline-block;margin-top:40px}@media(max-width:520px){.wrap{padding:0 17px}.article{padding-top:35px}p,li{font-size:14px}h2{font-size:21px}.flow{grid-template-columns:1fr}}
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CPUの仕組み | Computer Science Study</title><style>
+:root{--text:#20242b;--muted:#687385;--line:#e4e8ee;--accent:#2857c5;--soft:#f5f7fa}*{box-sizing:border-box}body{margin:0;color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif;line-height:1.9}.wrap{max-width:880px;margin:auto;padding:0 22px}header{border-bottom:1px solid var(--line);padding:18px 0;font-size:13px}header a,a{color:var(--accent);text-decoration:none}.article{padding:42px 0 80px}.eyebrow{font-size:11px;color:var(--accent);font-weight:700;letter-spacing:.12em}h1{font-size:clamp(30px,5vw,42px);line-height:1.35;margin:12px 0}h2{font-size:24px;margin:48px 0 14px;padding-bottom:9px;border-bottom:1px solid var(--line)}h3{font-size:18px;margin-top:28px}p,li{font-size:16px}.lead{font-size:18px;color:var(--muted)}.note{background:var(--soft);border-left:3px solid var(--accent);padding:15px 18px;margin:22px 0}.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0}.step{border:1px solid var(--line);border-radius:9px;padding:16px;text-align:center}.step b{display:block;color:var(--accent);font-size:14px}.step span{font-size:13px;color:var(--muted)}.diagram{border:1px solid var(--line);border-radius:12px;padding:18px;margin:22px 0;background:#fff;text-align:center}.parts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.part{background:var(--soft);border-radius:8px;padding:13px}.part b{display:block;color:var(--accent)}table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:11px;text-align:left;vertical-align:top}th{background:var(--soft)}code{background:var(--soft);padding:2px 5px;border-radius:4px}.back{display:inline-block;margin-top:40px}@media(max-width:560px){.wrap{padding:0 17px}.article{padding-top:32px}p,li{font-size:15px}h2{font-size:21px}.flow,.parts{grid-template-columns:1fr}}
 </style></head><body><header><div class="wrap"><a href="../index.html">← Computer Science Study</a></div></header><main class="wrap article">
-<div class="eyebrow">02 / HARDWARE</div><h1>CPUはどうやって命令を実行するのか？</h1><p class="lead">CPUはプログラムの命令を読み取り、解釈し、実行する装置です。内部の主な部品と、命令が処理される基本サイクルを理解します。</p>
-<div class="note"><strong>この記事のゴール：</strong>CPUが命令を取り出す（Fetch）、解読する（Decode）、実行する（Execute）という基本の流れを説明できるようになる。</div>
-<h2>1. CPUの役割</h2><p>CPU（Central Processing Unit：中央処理装置）は、プログラムの命令を実行し、演算や制御を行う主要な装置です。メモリから命令やデータを読み込み、演算結果を書き戻すなど、コンピューター内部の処理を進めます。</p>
-<h2>2. CPUを構成する主な要素</h2><h3>制御装置</h3><p>命令を解読し、CPU内部や周辺装置に必要な制御信号を出します。処理全体の進行を制御します。</p><h3>演算装置（ALU）</h3><p>足し算・引き算・論理演算・比較などを行います。実際のCPUでは演算機能が複数の実行ユニットに分かれていることもあります。</p><h3>レジスタ</h3><p>CPU内部にある非常に高速で小容量の記憶領域です。現在処理中の値やアドレス、命令の情報などを保持します。</p><h3>キャッシュメモリ</h3><p>CPUが頻繁に使うデータや命令を一時的に保持し、主記憶（RAM）へのアクセス待ちを減らす高速メモリです。一般にL1・L2・L3などの階層があります。</p>
-<h2>3. 命令実行の基本サイクル</h2><p>CPUの基本動作は、命令を取り出し、解読し、実行するサイクルとして説明できます。</p><div class="flow"><div class="step"><b>01 FETCH</b><span>メモリから命令を取り出す</span></div><div class="step"><b>02 DECODE</b><span>命令の意味を解読する</span></div><div class="step"><b>03 EXECUTE</b><span>演算やデータ移動を行う</span></div></div><p>例えば「2つの数値を加算する」という命令なら、必要な値をレジスタなどに用意し、演算ユニットで加算し、結果をレジスタやメモリへ書き戻します。実際の高性能CPUはパイプラインや複数実行ユニットを使うため、複数の命令の異なる段階が重なって進むことがあります。</p>
-<h2>4. クロックとは何か</h2><p>クロックは、CPU内部の処理タイミングを合わせるための周期的な信号です。クロック周波数は1秒あたりの周期数を表し、GHzは10億回/秒を意味します。ただし、クロック周波数だけでCPUの性能が決まるわけではありません。1周期で実行できる仕事量、コア数、キャッシュ、命令の種類、メモリ性能なども影響します。</p>
-<h2>5. コアとハードウェアスレッド</h2><p>コアは命令を実行するCPU内部の処理単位です。複数のコアを持つCPUは、複数の処理を並行して進めやすくなります。また、SMT（同時マルチスレッディング）などにより、1つのコアが複数のハードウェアスレッドを扱う設計もあります。OSが扱うソフトウェアスレッドとCPUのハードウェアスレッドは同じ概念ではありません。</p>
-<h2>6. メモリとの関係</h2><p>CPUは命令やデータを必要としますが、主記憶であるRAMはCPU内部のレジスタよりアクセスに時間がかかります。その差を埋めるため、レジスタやキャッシュなど複数段階の記憶階層が使われています。次の記事では、RAMとストレージの違い、なぜメモリ階層が必要なのかを掘り下げます。</p>
-<h2>7. まとめ</h2><ul><li>CPUはプログラムの命令を実行する主要装置。</li><li>制御装置、演算ユニット、レジスタなどが連携する。</li><li>命令実行は取り出し・解読・実行の流れで説明できる。</li><li>クロック周波数は性能を決める要素のひとつにすぎない。</li><li>キャッシュはCPUとRAMの速度差を埋める役割を持つ。</li></ul><div class="note"><strong>次に学ぶこと：</strong>メモリとストレージ。CPUが必要とするデータを、どこにどのように保持するのかを学びます。</div><a class="back" href="../index.html">← トップページへ戻る</a></main></body></html>
+<div class="eyebrow">02 / HARDWARE</div><h1>CPUの仕組み</h1><p class="lead">CPUは、プログラムの命令を取り出し、意味を解読し、実行する装置です。内部の部品、命令実行サイクル、クロック、コア、Javaプログラムとのつながりまで理解します。</p>
+<div class="note"><strong>この記事のゴール：</strong>JavaのコードがCPUの命令として実行されるまでの流れと、CPU内部で何が起きているかを説明できるようになる。</div>
+<h2>1. CPUは何をしているのか</h2>
+<p>CPUはCentral Processing Unit（中央処理装置）の略です。コンピューター上のプログラムに従って、計算・比較・データ移動・処理の分岐などを実行します。</p>
+<p>アプリケーションを起動すると、プログラムや必要なデータがストレージからRAMへ読み込まれます。CPUは主にRAM上にある命令やデータを取得し、処理を進めます。CPUがストレージ内のファイルを毎回直接実行しているわけではありません。</p>
+<div class="diagram"><strong>プログラム実行時の大まかな流れ</strong><div class="flow"><div class="step"><b>SSD</b><span>プログラムを保存</span></div><div class="step"><b>RAM</b><span>実行に必要な内容を配置</span></div><div class="step"><b>CPU</b><span>命令を取得して実行</span></div></div></div>
+<h2>2. CPUの内部にあるもの</h2>
+<div class="parts">
+<div class="part"><b>制御装置（Control Unit）</b>命令を解読し、各回路に必要な制御信号を出して処理を進めます。</div>
+<div class="part"><b>演算装置（ALUなど）</b>加算・減算・論理演算・比較などを行います。CPUによっては浮動小数点演算などの専用ユニットもあります。</div>
+<div class="part"><b>レジスタ</b>CPU内部の小さく高速な記憶領域。計算対象の値、命令、アドレスなどを一時的に保持します。</div>
+<div class="part"><b>キャッシュ</b>最近使ったデータや命令を保持し、RAMまで取りに行く回数を減らします。一般にL1・L2・L3の階層があります。</div>
+</div>
+<h3>レジスタの例</h3>
+<p>命令を次にどこから取得するかを示すプログラムカウンタ（PC / IP）、現在扱っている命令を保持する命令レジスタ（IR）などがあります。実際のCPUでは名称や構成は命令セット・アーキテクチャによって異なります。</p>
+<h2>3. 命令はどのように実行される？</h2>
+<p>CPUの動作は、基本的に「命令を取り出す → 解読する → 実行する」というサイクルで説明できます。</p>
+<div class="flow"><div class="step"><b>01 FETCH</b><span>メモリ階層から次の命令を取得</span></div><div class="step"><b>02 DECODE</b><span>命令の種類や必要なデータを解読</span></div><div class="step"><b>03 EXECUTE</b><span>演算・比較・読み書き・分岐などを実行</span></div></div>
+<ol>
+<li><strong>Fetch（取り出し）:</strong> プログラムカウンタが示すアドレスをもとに、次の命令を取得します。命令はキャッシュにあればそこから、なければRAM側から取得されます。</li>
+<li><strong>Decode（解読）:</strong> 命令のビット列を解釈し、何をする命令か、どのレジスタやデータが必要かを判断します。</li>
+<li><strong>Execute（実行）:</strong> 演算ユニットなどが命令を実行します。必要ならメモリからデータを読み、結果をレジスタなどに書き戻します。</li>
+<li><strong>次の命令へ:</strong> 通常は次の命令へ進みます。条件分岐やジャンプ命令なら、プログラムカウンタが別の位置に変更されます。</li>
+</ol>
+<div class="note"><strong>ポイント：</strong>これは仕組みを理解するための基本モデルです。現代のCPUでは、命令の先読み、パイプライン、複数命令の並列実行、実行順序の最適化などが行われます。</div>
+<h2>4. 具体例：足し算を実行する</h2>
+<p>たとえば、処理の意味が「10と20を足して結果を保存する」だったとします。</p>
+<div class="diagram"><div class="step"><b>① データを準備</b><span>10と20をレジスタなどに用意する</span></div><div style="padding:8px">↓</div><div class="step"><b>② 演算</b><span>ALUなどが 10 + 20 を計算する</span></div><div style="padding:8px">↓</div><div class="step"><b>③ 結果を保存</b><span>結果の30をレジスタへ書き込む</span></div></div>
+<p>Javaの <code>int c = 10 + 20;</code> が、そのまま文字列としてCPUに渡るわけではありません。Javaソースコードはコンパイルされ、JVMが実行するバイトコードになります。JVMはそのバイトコードを解釈実行したり、頻繁に実行される部分を機械語へコンパイル（JITコンパイル）したりします。最終的にCPUは、そのCPUが理解できる機械語の命令を実行します。</p>
+<h2>5. クロック周波数とは</h2>
+<p>クロックは、CPU内部の処理タイミングを合わせるための周期的な信号です。たとえば3GHzは、クロックが1秒間に約30億周期あることを表します。</p>
+<p>ただし「3GHzなら1秒に30億個の命令を実行する」という意味ではありません。1命令に複数周期かかる場合もあれば、複数の命令を並行して処理できる場合もあります。</p>
+<p>CPUの性能には、クロック周波数のほか、1周期あたりに処理できる命令数（IPC）、コア数、キャッシュ、メモリ待ち、命令の種類などが影響します。</p>
+<h2>6. コアとスレッド</h2>
+<table><thead><tr><th>用語</th><th>意味</th></tr></thead><tbody>
+<tr><td>コア</td><td>命令を実行するCPU内部の処理単位。複数コアなら複数の処理を並行して進めやすくなります。</td></tr>
+<tr><td>ハードウェアスレッド</td><td>CPUが同時に扱える命令実行の流れ。SMTなどにより、1コアが複数のハードウェアスレッドを提供することがあります。</td></tr>
+<tr><td>ソフトウェアスレッド</td><td>Javaなどのプログラムが作る実行単位。OSやJVMがCPU上で実行できるようにスケジュールします。</td></tr>
+</tbody></table>
+<p>たとえばJavaで複数のスレッドを作っても、スレッドごとに必ず専用のCPUコアが割り当てられるわけではありません。OSのスケジューラが実行するスレッドを選び、利用できるCPUの実行単位へ割り当てます。</p>
+<h2>7. なぜキャッシュが必要なのか</h2>
+<p>CPUの演算は非常に速くなりましたが、RAMからデータを取得するには相対的に時間がかかります。CPUがデータを待つ時間を減らすため、近くに高速なキャッシュを置きます。</p>
+<table><thead><tr><th>記憶領域</th><th>特徴</th></tr></thead><tbody>
+<tr><td>レジスタ</td><td>CPU内部。最も近く、非常に高速で容量は小さい。</td></tr>
+<tr><td>L1 / L2 / L3キャッシュ</td><td>よく使う命令・データを保持。階層ごとに速度と容量が異なる。</td></tr>
+<tr><td>RAM</td><td>実行中のプログラムやデータを保持する主記憶。</td></tr>
+<tr><td>SSD</td><td>プログラムやファイルを長期保存するストレージ。</td></tr>
+</tbody></table>
+<p>このように、CPUに近いほど高速だが容量が小さく、遠いほど大容量だがアクセスに時間がかかる、という階層構造になっています。</p>
+<h2>8. JavaのコードからCPUまでをつなげる</h2>
+<div class="diagram"><div class="step"><b>Javaソースコード</b><span>人間が書く .java</span></div><div style="padding:6px">↓ javac</div><div class="step"><b>バイトコード</b><span>.class / JVMが扱う命令</span></div><div style="padding:6px">↓ JVM（インタプリタ・JIT）</div><div class="step"><b>機械語</b><span>CPUが実行できる命令</span></div><div style="padding:6px">↓</div><div class="step"><b>CPU</b><span>命令を取り出し、解読し、実行</span></div></div>
+<p>つまり、Javaエンジニアが書いたコードをCPUが直接理解するのではありません。コンパイラとJVMが間に入り、最終的にCPUが実行可能な命令へつなげています。これが、Javaの実行環境（JVM）を理解するうえで重要なポイントです。</p>
+<h2>9. まとめ</h2>
+<ul><li>CPUは命令を実行し、計算・比較・制御を行う。</li><li>制御装置、演算ユニット、レジスタ、キャッシュなどが連携する。</li><li>命令実行はFetch → Decode → Executeの基本サイクルで理解できる。</li><li>クロック周波数だけではCPU性能は決まらない。</li><li>コアとハードウェアスレッド、Javaのソフトウェアスレッドは別の概念。</li><li>JavaコードはJVMを経由し、最終的にCPUが実行できる命令になる。</li></ul>
+<div class="note"><strong>次に学ぶこと：</strong>メモリの仕組み。RAM・キャッシュ・レジスタ・SSDの違いと、なぜ記憶装置が階層化されているのかを掘り下げます。</div>
+<a class="back" href="../index.html">← トップページへ戻る</a></main></body></html>
